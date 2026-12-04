@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Party Seating</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%231f3864%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm event-planner's working sheet, festive only in its accent.
+   IDEA: the venue's floor plan, turned into place cards you can write on.
+   PICTURE: the U-shaped table layout itself, 50 seats, with names on each chair.
+   COLOUR and TYPE: navy ink from the RSVP tracker, crimson accent from the floor plan, Sora + Inter.
+   LAYOUT: title band, floor plan left, guest list and seat editor right; stacked below 1000px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1424);--paper:light-dark(#f4f6fa,#141d33);--ink:light-dark(#1b2233,#e8ecf5);--mute:light-dark(#5b6478,#9aa5bd);--line:light-dark(#d5dbe6,#2b3654);--navy:light-dark(#1f3864,#8fb0ec);--accent:#c8203f;--accent-soft:light-dark(#fde8ec,#3a1622);--diet:light-dark(#b45309,#f6ad55);--diet-soft:light-dark(#fdf0e1,#3a2a14);--seat:light-dark(#ffffff,#18223b);--table:light-dark(#e6eaf1,#26324f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Sora,Inter,sans-serif;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:24px max(4vw,16px) 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;color:var(--navy)}
+.top p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px}
+.stat b{display:block;font:700 26px/1.1 Sora,sans-serif;color:var(--navy)}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.warn b{color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px);background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--navy)}
+.btn.primary{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.btn.primary[disabled]{opacity:.45;cursor:default}
+.btn.danger{color:var(--accent)}
+#status{font-size:14px;color:var(--mute);margin-inline-start:auto}
+#status.dirty{color:var(--accent);font-weight:600}
+</style>
+<header class="top">
+  <div>
+    <h1>Crystal One Ballroom seating</h1>
+    <p>XP Aerospace Holiday Party · U-shape, chairs on both sides · 50 seats · 32 attending, 7 awaiting RSVP (+1 each)</p>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="bar">
+  <button class="btn primary" id="save" disabled>Save changes</button>
+  <button class="btn" id="undo" disabled>Undo</button>
+  <button class="btn" id="print">Print / Save PDF</button>
+  <button class="btn" id="csv">Download for Excel</button>
+  <button class="btn" id="copy">Copy seat list</button>
+  <button class="btn danger" id="clearAll">Clear all seats</button>
+  <form id="pinForm" hidden><input id="pin" type="password" autocomplete="off" placeholder="Edit PIN" aria-label="Edit PIN"><button class="btn" type="submit">Unlock</button></form>
+  <span id="status">Loading…</span>
+</div>
+<style>#pinForm{display:flex;gap:8px}#pinForm[hidden]{display:none}#pin{min-height:44px;width:120px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}</style>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;padding:20px max(4vw,16px) 120px;max-width:1360px;margin:0 auto}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+.how{font-size:14px;color:var(--mute);margin:0 0 10px}
+.wrap{position:relative;width:100%}
+.stage{position:absolute;top:0;left:0;width:860px;height:1110px;transform-origin:0 0}
+.stage svg{position:absolute;inset:0;width:860px;height:1110px}
+.seat{position:absolute;display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border:1.5px dashed var(--line);border-radius:10px;background:var(--seat);text-align:start;font-size:13px;line-height:1.15;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.seat .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--table);color:var(--mute)}
+.seat .nm{flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:600}
+.seat.empty .nm{color:var(--mute);font-weight:400;font-style:italic}
+.seat.filled{border-style:solid;border-color:var(--navy)}
+.seat.filled .n{background:var(--navy);color:var(--bg)}
+.seat.diet{border-color:var(--diet);background:var(--diet-soft)}
+.seat.diet .n{background:var(--diet)}
+.seat.sel{box-shadow:0 0 0 3px var(--accent);border-color:var(--accent)}
+.seat.pend{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}.seat.pend .n{background:var(--accent);color:#fff}.seat.pend .nm{color:var(--accent)}
+.armed .seat.empty{border-color:var(--accent);background:var(--accent-soft)}
+.seat.v{flex-direction:column;align-items:flex-start;gap:1px;padding:3px 6px;line-height:1.1;font-size:12px}.seat.v .n{width:20px;height:20px;font-size:10px}.seat.v .nm{width:100%;overflow-wrap:anywhere}
+.seat:hover{border-color:var(--accent)}
+.lbl{font:600 15px Sora,sans-serif;fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:6px;border:1.5px solid}
+</style>
+<main>
+<section>
+  <p class="how" id="how">Pick a guest from the list, then click a seat. Or click any seat to type a name.</p>
+  <div class="wrap" id="wrap"><div class="stage" id="stage"><svg id="room" viewBox="0 0 860 1110" aria-hidden="true"></svg></div></div>
+  <div class="legend">
+    <span><i style="border-color:var(--navy);background:var(--seat)"></i>Seated</span>
+    <span><i style="border-color:var(--diet);background:var(--diet-soft)"></i>Has a dietary restriction</span>
+    <span><i style="border-color:var(--accent);background:var(--accent-soft)"></i>No RSVP yet (held seat)</span>
+    <span><i style="border-color:var(--line);border-style:dashed"></i>Open seat</span>
+  </div>
+</section>
+
+<style>
+aside{display:flex;flex-direction:column;gap:16px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:16px}
+.card h2{font-size:17px;color:var(--navy);margin-bottom:10px}
+#editor .hint{font-size:14px;color:var(--mute);margin:0}
+#editor label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+#editor input{width:100%;min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+#editor .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#editor .dnote{margin:10px 0 0;font-size:14px;color:var(--diet);font-weight:600}
+@media(max-width:1000px){#editor.open{position:fixed;left:0;right:0;bottom:0;z-index:10;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);background:var(--bg)}}
+#search{width:100%;min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:10px}
+.grp{font-size:12px;color:var(--mute);margin:14px 0 4px;font-weight:600}
+.party{border-top:1px solid var(--line);padding:4px 0}
+.g{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 8px;border:0;border-radius:8px;background:none;text-align:start;font-size:15px}
+.g:hover{background:var(--bg)}
+.g.on{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.g .who{flex:1}
+.g .role{font-size:12px;color:var(--mute)}
+.g .tag{font-size:11px;font-weight:600;color:var(--diet);background:var(--diet-soft);border-radius:6px;padding:2px 6px;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g .st{flex:none;font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
+.g.seated .who{color:var(--mute)}
+.g.seated .st{color:var(--navy)}
+.pend .g .who{color:var(--accent)}.pend .g.seated .who{color:var(--accent);opacity:.75}
+</style>
+<aside>
+  <div class="card" id="editor">
+    <h2 id="edTitle">No seat selected</h2>
+    <p class="hint" id="edHint">Click a seat on the plan to fill it in or change it.</p>
+    <form id="edForm" hidden>
+      <label for="edName">Name in this seat</label>
+      <input id="edName" list="names" autocomplete="off" placeholder="Type or pick a name">
+      <datalist id="names"></datalist>
+      <p class="dnote" id="edDiet" hidden></p>
+      <div class="row">
+        <button class="btn primary" type="submit">Place name</button>
+        <button class="btn" type="button" id="edClear">Empty seat</button>
+        <button class="btn" type="button" id="edClose">Done</button>
+      </div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Guest list</h2>
+    <input id="search" type="search" placeholder="Find a guest" aria-label="Find a guest">
+    <div id="guests"></div>
+  </div>
+</aside>
+</main>
+
+<style>
+#printList{display:none}
+@page{size:letter portrait;margin:0.4in}
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff;color:#000}
+  .bar,aside,.how,#stats{display:none!important}
+  .top{padding:0 0 6px;border:0}
+  .top h1{font-size:22px;color:#1f3864}
+  .top p{font-size:12px}
+  main{display:block;padding:0;max-width:none}
+  .wrap{height:890px!important;width:690px!important;margin:0 auto}
+  .stage{transform:scale(.8)!important}
+  .legend{font-size:11px;justify-content:center;margin-top:4px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .seat.sel{box-shadow:none}
+  #printList{display:block;break-before:page}
+  #printList h2{font-size:18px;color:#1f3864;margin:0 0 8px}
+  #printList table{width:100%;border-collapse:collapse;font-size:10.5px}
+  #printList th,#printList td{border:1px solid #ccc;padding:2px 6px;text-align:left}
+  #printList th{background:#1f3864;color:#fff}
+  #printList .d{color:#b45309;font-weight:600}
+  #printList .p{color:#c8203f;font-weight:600}
+}
+</style>
+<section id="printList"><h2>Seat list and dietary notes</h2><table><thead><tr><th>Seat</th><th>Location</th><th>Name</th><th>RSVP</th><th>Dietary</th></tr></thead><tbody id="plBody"></tbody></table></section>
+
+<script>
+{
+const NR = '';
+const PARTIES = [
+  [['Alan England'],['Anna England']],
+  [['Alex Keller'],['Erin Keller']],
+  [['Andre De Leon'],['Halie Moyer']],
+  [['Andrea Vargas']],
+  [['Austin Hobbs'],['Haley Hobbs']],
+  [['Ben Orr'],['Karina Orr']],
+  [['Craig Coley'],['Rebecca Coley','Dairy-free']],
+  [['Danny Blyth'],['Tonona Blyth']],
+  [['David Paiz'],['Kelly Paiz']],
+  [['James Rodriguez']],
+  [['Jeff Witt'],['Courtney Witt','Gluten-free']],
+  [['Matthew Bradley'],['Stephanie Bradley','Gluten-free, Dairy-free']],
+  [['Paul Sjoberg'],['Stacy Sjoberg','Nut allergy']],
+  [['Phillip Munday'],['Katie Munday']],
+  [['Sylvia Conques'],['Matt Conques']],
+  [['Victoria Schmidt'],['Andrew Schmidt']],
+  [['Zach Patterson','Nut allergy, severe almond allergy, fish allergy (shellfish okay)'],['Alex McWilliams']]
+];
+const PENDING = ['Don Lambing Jr','Ed Ruckwardt','Kevin Hand','Mike Tally','Ryan Fishel','Yeti Corbin','Zac Clements'];
+const PEND_ALL = PENDING.flatMap(n => [n, n + ' +1']); const PSET = new Set(PEND_ALL);
+const DIET = {}; const ATTENDING = [];
+PARTIES.forEach(p => p.forEach(([n,d]) => { ATTENDING.push(n); if (d) DIET[n] = d; }));
+
+/* ---- seat geometry (stage is 860 x 1110) ---- */
+const SEATS = [];
+const add = (x,y,w,h,label) => SEATS.push({x,y,w,h,label});
+for (let i=0;i<6;i++){ const cx=160+540*(i+.5)/6; add(cx-43,112,86,62,'Head table, front'); }
+for (let i=0;i<4;i++){ const cx=210+440*(i+.5)/4; add(cx-50,232,100,62,'Head table, inside'); }
+const legY = k => 300 + k*70;
+for (let k=0;k<10;k++) add(10,legY(k),142,54,'Left table, outside');
+for (let k=0;k<10;k++) add(218,legY(k),150,54,'Left table, inside');
+for (let k=0;k<10;k++) add(492,legY(k),150,54,'Right table, inside');
+for (let k=0;k<10;k++) add(708,legY(k),142,54,'Right table, outside');
+
+/* ---- room drawing ---- */
+const room = document.getElementById('room');
+let svg = '';
+svg += '<path d="M380 44 H4 V1106 H856 V44 H480" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/>';
+svg += '<path d="M380 44 V20 A50 50 0 0 1 430 44 M480 44 V20 A50 50 0 0 0 430 44" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/>';
+svg += '<text class="lbl" x="430" y="72" text-anchor="middle" font-size="12">Entrance</text>';
+svg += '<g transform="translate(770 78) rotate(28)"><rect x="-58" y="-20" width="116" height="40" rx="4" fill="var(--table)" stroke="var(--line)"/><text class="lbl" y="6" text-anchor="middle">Bar</text></g>';
+svg += '<circle cx="58" cy="82" r="26" fill="#5f7d3a" opacity=".75"/><circle cx="50" cy="76" r="14" fill="#7d9a52" opacity=".8"/>';
+[[40,240],[820,240]].forEach(([x,y]) => { svg += '<circle cx="'+x+'" cy="'+y+'" r="22" fill="var(--table)" stroke="var(--line)"/><text class="lbl" x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="13">HB</text>'; });
+const T = 'fill="var(--table)" stroke="var(--line)" stroke-width="1.5"';
+svg += '<rect x="160" y="176" width="540" height="50" '+T+'/>';
+svg += '<rect x="162" y="226" width="48" height="774" '+T+'/><rect x="650" y="226" width="48" height="774" '+T+'/>';
+[340,520].forEach(x => svg += '<line x1="'+x+'" y1="176" x2="'+x+'" y2="226" stroke="var(--line)"/>');
+for (let s=1;s<5;s++){ const y=226+774*s/5; svg += '<line x1="162" y1="'+y+'" x2="210" y2="'+y+'" stroke="var(--line)"/><line x1="650" y1="'+y+'" x2="698" y2="'+y+'" stroke="var(--line)"/>'; }
+svg += '<rect x="400" y="1040" width="60" height="34" rx="4" fill="var(--table)" stroke="var(--line)"/><text class="lbl" x="430" y="1030" text-anchor="middle">Podium</text>';
+room.innerHTML = svg;
+
+/* ---- state ---- */
+const API = '/api/seating';
+let seats = Array(50).fill('');
+let base = 0;
+let dirty = false;
+let pin = '';
+try { pin = sessionStorage.getItem('xp-seating-pin') || ''; } catch(e) {}
+const history = [];
+let selSeat = -1, selGuest = null, canWrite = true, online = true;
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), wrap = $('wrap');
+
+/* seat elements */
+const seatEls = SEATS.map((s,i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = i < 10 ? 'seat v' : 'seat';
+  b.style.cssText = 'left:'+s.x+'px;top:'+s.y+'px;width:'+s.w+'px;height:'+s.h+'px';
+  const n = document.createElement('span'); n.className = 'n'; n.textContent = i+1;
+  const nm = document.createElement('span'); nm.className = 'nm';
+  b.append(n, nm);
+  b.addEventListener('click', () => clickSeat(i));
+  stage.appendChild(b);
+  return b;
+});
+
+const fit = () => { const s = Math.min(1, wrap.clientWidth / 860); stage.style.transform = 'scale('+s+')'; wrap.style.height = (1110*s)+'px'; };
+const ro = new ResizeObserver(fit); ro.observe(wrap); fit();
+
+/* names datalist */
+$('names').innerHTML = '';
+ATTENDING.concat(PEND_ALL).forEach(n => { const o = document.createElement('option'); o.value = n; $('names').appendChild(o); });
+
+function change(fn){
+  history.push(seats.slice()); if (history.length > 100) history.shift();
+  fn(); dirty = true; persistDraft(); render();
+}
+function place(i, name){
+  name = name.trim();
+  change(() => {
+    if (name) { const prev = seats.indexOf(name); if (prev > -1 && prev !== i) seats[prev] = ''; }
+    seats[i] = name;
+  });
+}
+function persistDraft(){ try { localStorage.setItem('xp-seating-draft', JSON.stringify({ seats, base })); } catch(e) {} }
+
+function clickSeat(i){
+  if (selGuest) { place(i, selGuest); selGuest = null; selSeat = -1; closeEditor(); render(); return; }
+  selSeat = i; openEditor(); render();
+}
+function openEditor(){
+  const s = SEATS[selSeat];
+  $('edTitle').textContent = 'Seat ' + (selSeat+1) + ' · ' + s.label;
+  $('edHint').hidden = true; $('edForm').hidden = false; $('editor').classList.add('open');
+  $('edName').value = seats[selSeat] || '';
+  showDiet(); $('edName').focus({ preventScroll: true });
+}
+function closeEditor(){
+  selSeat = -1; $('edTitle').textContent = 'No seat selected';
+  $('edHint').hidden = false; $('edForm').hidden = true; $('editor').classList.remove('open'); render();
+}
+function showDiet(){ const d = DIET[$('edName').value.trim()]; $('edDiet').hidden = !d; $('edDiet').textContent = d ? 'Dietary: ' + d : ''; }
+$('edName').addEventListener('input', showDiet);
+$('edForm').addEventListener('submit', e => {
+  e.preventDefault(); if (selSeat < 0) return;
+  const i = selSeat; place(i, $('edName').value);
+  const next = seats.findIndex((v,k) => k > i && !v);
+  if (next > -1) { selSeat = next; openEditor(); } else closeEditor();
+  render();
+});
+$('edClear').addEventListener('click', () => { if (selSeat > -1) { place(selSeat, ''); $('edName').value = ''; showDiet(); } });
+$('edClose').addEventListener('click', closeEditor);
+
+function pickGuest(n){
+  if (selSeat > -1) { place(selSeat, n); const i = selSeat; const next = seats.findIndex((v,k) => k > i && !v); if (next > -1) { selSeat = next; openEditor(); } else closeEditor(); render(); return; }
+  selGuest = selGuest === n ? null : n; render();
+}
+
+function guestBtn(n, role){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'g';
+  const at = seats.indexOf(n);
+  if (at > -1) b.classList.add('seated');
+  if (selGuest === n) b.classList.add('on');
+  const who = document.createElement('span'); who.className = 'who'; who.textContent = n;
+  if (role) { const r = document.createElement('span'); r.className = 'role'; r.textContent = ' · ' + role; who.appendChild(r); }
+  b.appendChild(who);
+  if (DIET[n]) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = DIET[n]; t.title = DIET[n]; b.appendChild(t); }
+  const st = document.createElement('span'); st.className = 'st'; st.textContent = at > -1 ? 'Seat ' + (at+1) : 'Not seated';
+  b.appendChild(st);
+  b.addEventListener('click', () => pickGuest(n));
+  return b;
+}
+
+function render(){
+  const q = $('search').value.trim().toLowerCase();
+  seatEls.forEach((b,i) => {
+    const v = seats[i];
+    b.classList.toggle('empty', !v); b.classList.toggle('filled', !!v);
+    b.classList.toggle('diet', !!DIET[v]); b.classList.toggle('pend', PSET.has(v)); b.classList.toggle('sel', i === selSeat);
+    b.querySelector('.nm').textContent = v || 'Open';
+    b.title = 'Seat ' + (i+1) + ' · ' + SEATS[i].label + (v ? ' · ' + v : '') + (DIET[v] ? ' · ' + DIET[v] : '') + (PSET.has(v) ? ' · no RSVP yet' : '');
+    b.setAttribute('aria-label', b.title);
+  });
+  stage.parentElement.classList.toggle('armed', !!selGuest);
+  $('how').textContent = selGuest ? 'Now click a seat for ' + selGuest + '.' : 'Pick a guest from the list, then click a seat. Or click any seat to type a name.';
+
+  const g = $('guests'); g.innerHTML = '';
+  const h1 = document.createElement('div'); h1.className = 'grp'; h1.textContent = 'Attending (' + ATTENDING.length + ')'; g.appendChild(h1);
+  PARTIES.forEach(p => {
+    const names = p.map(x => x[0]);
+    if (q && !names.some(n => n.toLowerCase().includes(q))) return;
+    const d = document.createElement('div'); d.className = 'party';
+    p.forEach(([n], k) => d.appendChild(guestBtn(n, p.length > 1 ? (k ? 'guest' : 'invitee') : '')));
+    g.appendChild(d);
+  });
+  const h2 = document.createElement('div'); h2.className = 'grp'; h2.textContent = 'No RSVP yet, seat held with +1 (' + PEND_ALL.length + ')'; g.appendChild(h2);
+  PENDING.filter(n => !q || n.toLowerCase().includes(q)).forEach(n => {
+    const d = document.createElement('div'); d.className = 'party pend';
+    d.append(guestBtn(n, 'invitee'), guestBtn(n + ' +1', 'guest'));
+    g.appendChild(d);
+  });
+  const filled = seats.filter(Boolean).length;
+  const seatedAtt = ATTENDING.filter(n => seats.includes(n)).length;
+  const dietSeated = seats.filter(n => DIET[n]).length;
+  const st = [
+    [filled + ' / 50', 'seats filled', false],
+    [seatedAtt + ' / ' + ATTENDING.length, 'attending guests seated', seatedAtt < ATTENDING.length],
+    [PEND_ALL.filter(n => seats.includes(n)).length + ' / ' + PEND_ALL.length, 'no-RSVP seats held', false],
+    [String(50 - filled), 'open seats', false],
+    [dietSeated + ' / ' + Object.keys(DIET).length, 'dietary needs seated', false]
+  ];
+  $('stats').innerHTML = '';
+  st.forEach(([v,l,w]) => { const d = document.createElement('div'); d.className = 'stat' + (w ? ' warn' : ''); const b = document.createElement('b'); b.textContent = v; const s = document.createElement('span'); s.textContent = l; d.append(b,s); $('stats').appendChild(d); });
+
+  $('undo').disabled = !history.length;
+  $('save').disabled = !dirty || !canWrite;
+  const s = $('status');
+  s.className = dirty ? 'dirty' : '';
+  s.textContent = !online ? 'Offline: changes are kept in this browser only' : !canWrite ? 'Enter the edit PIN to save' : dirty ? 'Unsaved changes' : 'All changes saved';
+  const pl = $('plBody'); pl.innerHTML = '';
+  seats.forEach((n,i) => { const tr = document.createElement('tr'); const rs = PSET.has(n) ? 'No RSVP yet' : n ? 'Attending' : '';
+    [String(i+1), SEATS[i].label, n || 'Open', rs, DIET[n] || ''].forEach((v,k) => { const td = document.createElement('td'); td.textContent = v; if (k === 4 && v) td.className = 'd'; if (k === 3 && PSET.has(n)) td.className = 'p'; tr.appendChild(td); }); pl.appendChild(tr); });
+}
+$('search').addEventListener('input', render);
+$('undo').addEventListener('click', () => { if (!history.length) return; seats = history.pop(); dirty = true; persistDraft(); render(); });
+
+let armClear = null;
+$('clearAll').addEventListener('click', () => {
+  const b = $('clearAll');
+  if (!armClear) { b.textContent = 'Click again to clear all 50'; armClear = setTimeout(() => { armClear = null; b.textContent = 'Clear all seats'; }, 4000); return; }
+  clearTimeout(armClear); armClear = null; b.textContent = 'Clear all seats';
+  change(() => { seats = Array(50).fill(''); }); closeEditor();
+});
+
+$('copy').addEventListener('click', async () => {
+  const lines = ['Crystal One Ballroom seating'];
+  seats.forEach((n,i) => lines.push('Seat ' + (i+1) + ' (' + SEATS[i].label + '): ' + (n || 'Open') + (DIET[n] ? ' [' + DIET[n] + ']' : '') + (PSET.has(n) ? ' (no RSVP yet)' : '')));
+  try { await navigator.clipboard.writeText(lines.join('\n')); $('copy').textContent = 'Copied'; } catch(e) { $('copy').textContent = 'Copy blocked'; }
+  setTimeout(() => $('copy').textContent = 'Copy seat list', 1800);
+});
+
+async function load(quiet){
+  try {
+    const r = await fetch(API, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json(); online = true;
+    if (dirty && quiet) return;
+    seats = (Array.isArray(d.seats) ? d.seats : []).concat(Array(50).fill('')).slice(0,50);
+    base = d.updated || 0; canWrite = d.pinRequired ? !!pin : true;
+    $('pinForm').hidden = !(d.pinRequired && !pin);
+    if (!quiet) {
+      try {
+        const dr = JSON.parse(localStorage.getItem('xp-seating-draft') || 'null');
+        if (dr && dr.base === base && JSON.stringify(dr.seats) !== JSON.stringify(seats)) { seats = dr.seats.slice(0,50); dirty = true; }
+      } catch(e) {}
+    }
+  } catch(e) {
+    online = false; canWrite = false;
+    if (!quiet) { try { const dr = JSON.parse(localStorage.getItem('xp-seating-draft') || 'null'); if (dr) seats = dr.seats.slice(0,50); } catch(_) {} }
+  }
+  render();
+}
+async function save(){
+  if (!dirty || !canWrite) return;
+  $('save').disabled = true; $('status').textContent = 'Saving…';
+  try {
+    const r = await fetch(API, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-edit-pin': pin }, body: JSON.stringify({ seats, base }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { pin = ''; try { sessionStorage.removeItem('xp-seating-pin'); } catch(e) {} canWrite = false; $('pinForm').hidden = false; render(); $('status').textContent = 'Wrong or missing PIN'; return; }
+    if (r.status === 409) { history.length = 0; dirty = false; seats = d.seats; base = d.updated; render(); $('status').textContent = 'Someone else saved first. Their version is loaded; redo your last edits.'; return; }
+    if (!r.ok) throw new Error(r.status);
+    base = d.updated; dirty = false;
+    try { localStorage.removeItem('xp-seating-draft'); } catch(e) {}
+    render();
+  } catch(e) { $('status').textContent = 'Could not save. Check your connection and try again.'; $('save').disabled = false; }
+}
+$('save').addEventListener('click', save);
+$('pinForm').addEventListener('submit', e => {
+  e.preventDefault(); pin = $('pin').value.trim(); if (!pin) return;
+  try { sessionStorage.setItem('xp-seating-pin', pin); } catch(_) {}
+  canWrite = true; $('pinForm').hidden = true; render(); if (dirty) save();
+});
+$('print').addEventListener('click', () => { selGuest = null; closeEditor(); setTimeout(() => window.print(), 50); });
+$('csv').addEventListener('click', () => {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const rows = [['Seat','Location','Name','RSVP','Dietary']].concat(seats.map((n,i) => [i+1, SEATS[i].label, n || 'Open', PSET.has(n) ? 'No RSVP yet' : n ? 'Attending' : '', DIET[n] || '']));
+  const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Holiday_Party_Seating.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+setInterval(() => { if (!document.hidden && !dirty) load(true); }, 30000);
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { selGuest = null; closeEditor(); } });
+
+render();
+load(false);
+}
+</script>
+</body>
+</html>
