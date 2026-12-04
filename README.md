@@ -27,5 +27,4 @@ Anyone can still view and print the chart, but only people with the PIN can save
 - Seats colored red are being held for guests who haven't RSVP'd yet (each with a +1). Seats colored orange are guests with a dietary restriction.
 
 ## Updating the guest list
-The guest names live near the top of the script in `index.html` (`PARTIES` for attending guests, `PENDING` for those who haven't replied).
-When someone RSVPs, move their name from `PENDING` into `PARTIES`, with their guest and any dietary note, and redeploy. Their seat stays put.
+Use **Guest list & RSVPs** to add or edit parties, update RSVP status, and record dietary notes. Click **Save changes** to share those updates with everyone who opens the chart. These edits don't require a redeploy.
