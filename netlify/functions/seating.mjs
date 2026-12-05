@@ -3,6 +3,7 @@
 import { getStore } from "@netlify/blobs";
 
 const KEY = "chart";
+const SEAT_COUNT = 40;
 const STATUSES = new Set(["yes", "wait", "no"]);
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -14,7 +15,7 @@ const str = (v) => String(v ?? "").slice(0, 160);
 export default async (req) => {
   const store = getStore({ name: "seating", consistency: "strong" });
   const pinRequired = Boolean(process.env.EDIT_PIN);
-  const current = (await store.get(KEY, { type: "json" })) || { seats: Array(50).fill(""), parties: null, updated: 0 };
+  const current = (await store.get(KEY, { type: "json" })) || { seats: Array(SEAT_COUNT).fill(""), parties: null, updated: 0 };
 
   if (req.method === "GET") return json({ ...current, pinRequired });
 
@@ -24,7 +25,7 @@ export default async (req) => {
     }
     let body;
     try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
-    if (!Array.isArray(body.seats) || body.seats.length !== 50) return json({ error: "need 50 seats" }, 400);
+    if (!Array.isArray(body.seats) || body.seats.length !== SEAT_COUNT) return json({ error: `need ${SEAT_COUNT} seats` }, 400);
     if (!Array.isArray(body.parties) || body.parties.length > 300) return json({ error: "bad guest list" }, 400);
     if ((body.base || 0) !== (current.updated || 0)) return json(current, 409); // someone saved in between
     const seats = body.seats.map((s) => str(s).slice(0, 80));

@@ -1,6 +1,6 @@
 # XP Aerospace Holiday Party: seating chart
 
-A one-page seating chart for the Crystal One Ballroom: 50 seats in a U-shape, with chairs on both sides of each table.
+A one-page seating chart for the Crystal One Ballroom: 40 seats in a U-shape, with chairs on both sides of each table.
 Names save to the site through Netlify Blobs, so everyone who opens the link sees the same chart.
 
 ## What's inside
@@ -20,6 +20,7 @@ In Netlify go to Site configuration → Environment variables and add `EDIT_PIN`
 Anyone can still view and print the chart, but only people with the PIN can save changes.
 
 ## Using it
+- When opening a saved 50-seat chart, review the guests listed in the migration notice, reassign them to open seats, and click **Save changes** to keep the 40-seat layout.
 - To seat someone, click their name in the guest list, then click a seat. You can also click any seat and type a name.
 - Click **Save changes** to save. The page refreshes every 30 seconds to pick up other people's edits.
 - **Print / Save PDF** prints page 1, the floor plan, and page 2, the seat list with RSVP status and dietary notes.
