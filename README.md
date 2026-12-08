@@ -22,7 +22,7 @@ Anyone can still view and print the chart, but only people with the PIN can save
 The same PIN protects check-in and undo actions. The arrival list is readable without the PIN.
 
 ## Using it
-- The head table has four seats per side. Seats 16 and 40 moved from the bottom of the outer rows to the inside of the head table. Seats 1 and 6 lead the outer rows, and existing 40-seat charts keep their assignments by seat number.
+- The head table has six seats across the front (1–6) and four on the inside (7, 8, 16, and 40). Each outer row has seven seats, and existing 40-seat charts keep their assignments by seat number.
 - When opening a saved 42- or 50-seat chart, review the migration notice, reassign any guests listed to open seats, and click **Save changes** to keep the 40-seat layout.
 - To seat someone, click their name in the guest list, then click a seat. You can also click any seat and type a name.
 - Click **Save changes** to save. The page refreshes every 30 seconds to pick up other people's edits.
