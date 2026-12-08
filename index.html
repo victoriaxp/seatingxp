@@ -319,9 +319,7 @@ const STATUS = { yes: 'Attending', wait: 'No reply yet', no: 'Declined' };
 const SEATS = [];
 const add = (x,y,w,h,label) => SEATS.push({x,y,w,h,label});
 const legY = k => 300 + k*70;
-add(10,legY(0),142,54,'Left table, outside');
-for (let i=1;i<5;i++){ const cx=160+540*(i+.5)/6; add(cx-43,112,86,62,'Head table, front'); }
-add(708,legY(0),142,54,'Right table, outside');
+for (let column=0;column<6;column++){ const cx=160+540*(column+.5)/6; add(cx-43,112,86,62,'Head table, front'); }
 for (let i=0;i<2;i++){ const cx=210+440*(i+1)/3; add(cx-50,232,100,62,'Head table, inside'); }
 for (let k=1;k<8;k++) add(10,legY(k),142,54,'Left table, outside');
 add(212,232,86,62,'Head table, inside');
