@@ -6,7 +6,8 @@ Names save to the site through Netlify Blobs, so everyone who opens the link see
 ## What's inside
 - `index.html`: the seating chart page
 - `netlify/functions/seating.mjs`: saves and loads the seats at `/api/seating`
-- `netlify.toml`, `package.json`: Netlify settings and the one dependency (`@netlify/blobs`)
+- `netlify/functions/checkin.mjs`: saves and loads arrivals at `/api/checkin` using Netlify Database
+- `netlify.toml`, `package.json`: Netlify settings and dependencies
 
 ## Deploy (choose one)
 Drag-and-drop deploys don't run functions, so saving would not work that way. Use one of these instead:
@@ -18,6 +19,7 @@ Drag-and-drop deploys don't run functions, so saving would not work that way. Us
 ## Optional: require a PIN to save
 In Netlify go to Site configuration → Environment variables and add `EDIT_PIN` with any value, then redeploy.
 Anyone can still view and print the chart, but only people with the PIN can save changes.
+The same PIN protects check-in and undo actions. The arrival list is readable without the PIN.
 
 ## Using it
 - When opening a saved 50-seat chart, review the guests listed in the migration notice, reassign them to open seats, and click **Save changes** to keep the 40-seat layout.
@@ -29,3 +31,6 @@ Anyone can still view and print the chart, but only people with the PIN can save
 
 ## Updating the guest list
 Use **Guest list & RSVPs** to add or edit parties, update RSVP status, and record dietary notes. Click **Save changes** to share those updates with everyone who opens the chart. These edits don't require a redeploy.
+
+## Checking in guests
+Open **Check-in** to look up a guest or party, see their seat and dietary notes, record arrivals or walk-ins, and undo mistakes. Greeters on separate devices share the same arrival list. **Print check-in list** gives you a paper backup.
